@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mi Cartera · Control de Préstamos</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0F1A14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1A14; --card:#182720; --card2:#1F3128; --line:#28402F;
+    --gold:#E9B44C; --gold-dim:#B98E3C; --green:#57C785; --red:#E5674F;
+    --ink:#EEF3EC; --soft:#93A89B; --dim:#5F7368;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,sans-serif; min-height:100%;}
+  body{max-width:520px; margin:0 auto; padding:0 16px 110px;}
+  .num{font-family:'Space Grotesk',monospace; font-variant-numeric:tabular-nums;}
+
+  header{padding:22px 0 6px;}
+  .eyebrow{font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--gold); font-weight:600;}
+  h1{font-family:'Space Grotesk'; font-size:24px; font-weight:700; margin-top:2px;}
+  .hbtn{background:var(--card); border:1px solid var(--line); color:var(--soft); border-radius:11px; padding:8px 12px; font-family:'Inter'; font-size:12px; font-weight:600; cursor:pointer;}
+  .sync{display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--soft); margin-top:6px;}
+  .sync .dot{width:8px; height:8px; border-radius:50%; background:var(--dim);}
+  .sync.ok .dot{background:var(--green);} .sync.error .dot{background:var(--red);} .sync.local .dot{background:var(--gold);}
+
+  .ganancia-box{margin-top:12px; background:linear-gradient(160deg,#1C2F24,#152219); border:1px solid var(--line); border-radius:var(--radius); padding:18px 18px 14px; position:relative; overflow:hidden;}
+  .ganancia-box::after{content:""; position:absolute; right:-30px; top:-30px; width:120px; height:120px; border-radius:50%; background:radial-gradient(circle,rgba(233,180,76,.14),transparent 70%);}
+  .ganancia-label{font-size:12px; color:var(--soft);}
+  .ganancia-valor{font-family:'Space Grotesk'; font-size:32px; font-weight:700; color:var(--gold); margin-top:2px; font-variant-numeric:tabular-nums;}
+  .mini-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .mini{background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:12px; padding:10px 12px;}
+  .mini .lbl{font-size:11px; color:var(--soft);}
+  .mini .val{font-family:'Space Grotesk'; font-size:16px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums;}
+
+  nav{display:flex; gap:5px; margin:18px 0 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:4px;}
+  nav button{flex:1; border:0; background:transparent; color:var(--soft); font-family:'Inter'; font-size:12.5px; font-weight:600; padding:9px 2px; border-radius:10px; cursor:pointer;}
+  nav button.on{background:var(--card2); color:var(--ink); box-shadow:0 1px 0 rgba(0,0,0,.3);}
+
+  .loan{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px;}
+  .loan-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .loan-nombre{font-weight:600; font-size:16px;}
+  .loan-desde{font-size:11px; color:var(--dim); margin-top:2px;}
+  .badge{font-size:11px; font-weight:600; padding:3px 9px; border-radius:99px; white-space:nowrap;}
+  .badge.vencido{background:rgba(229,103,79,.15); color:var(--red);}
+  .badge.aldia{background:rgba(87,199,133,.13); color:var(--green);}
+  .badge.saldado{background:rgba(233,180,76,.13); color:var(--gold);}
+  .loan-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin-top:12px;}
+  .loan-grid .lbl{font-size:11px; color:var(--soft);}
+  .loan-grid .val{font-family:'Space Grotesk'; font-size:15px; font-weight:600; margin-top:1px; font-variant-numeric:tabular-nums;}
+  .val.rojo{color:var(--red);} .val.verde{color:var(--green);} .val.dorado{color:var(--gold);}
+  .loan-acciones{display:flex; gap:8px; margin-top:14px;}
+  .btn{flex:1; border:0; border-radius:11px; padding:10px 8px; font-family:'Inter'; font-size:13px; font-weight:600; cursor:pointer;}
+  .btn.pri{background:var(--gold); color:#1C1608;}
+  .btn.sec{background:var(--card2); color:var(--ink); border:1px solid var(--line);}
+  .btn.peligro{background:rgba(229,103,79,.12); color:var(--red); border:1px solid rgba(229,103,79,.3);}
+  .btn:active{transform:scale(.98);}
+
+  .vacio{text-align:center; padding:48px 20px; color:var(--soft); font-size:14px; line-height:1.6;}
+  .vacio strong{color:var(--ink);}
+
+  .fab{position:fixed; left:50%; transform:translateX(-50%); bottom:22px; width:calc(100% - 32px); max-width:488px; background:var(--gold); color:#1C1608; border:0; border-radius:16px; padding:15px; font-family:'Space Grotesk'; font-size:16px; font-weight:700; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.45); z-index:5;}
+  .fab:active{transform:translateX(-50%) scale(.98);}
+
+  .overlay{position:fixed; inset:0; background:rgba(5,10,7,.7); backdrop-filter:blur(3px); display:none; z-index:20; align-items:flex-end; justify-content:center;}
+  .overlay.open{display:flex;}
+  .sheet{background:var(--card); border:1px solid var(--line); border-radius:22px 22px 0 0; width:100%; max-width:520px; max-height:88vh; overflow-y:auto; padding:20px 18px 30px;}
+  .sheet h2{font-family:'Space Grotesk'; font-size:19px; margin-bottom:14px;}
+  .campo{margin-bottom:13px;}
+  .campo label{display:block; font-size:12px; color:var(--soft); margin-bottom:5px; font-weight:500;}
+  .campo input,.campo select,.campo textarea{width:100%; background:var(--bg); border:1px solid var(--line); border-radius:11px; color:var(--ink); font-family:'Inter'; font-size:16px; padding:11px 12px; outline:none;}
+  .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--gold-dim);}
+  .fila2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .hint{font-size:11px; color:var(--dim); margin-top:4px; line-height:1.5;}
+  .sheet-botones{display:flex; gap:10px; margin-top:18px;}
+  .cerrar{position:sticky; top:0; float:right; background:var(--card2); border:1px solid var(--line); color:var(--soft); width:32px; height:32px; border-radius:50%; font-size:15px; cursor:pointer; z-index:2;}
+
+  .det-resumen{background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px;}
+  .det-fila{display:flex; justify-content:space-between; padding:5px 0; font-size:13px;}
+  .det-fila .l{color:var(--soft);}
+  .det-fila .v{font-family:'Space Grotesk'; font-weight:600; font-variant-numeric:tabular-nums;}
+  .det-fila.total{border-top:1px solid var(--line); margin-top:6px; padding-top:10px; font-size:15px;}
+  .hist-titulo{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); font-weight:600; margin:16px 0 8px;}
+  .pago-item{display:flex; justify-content:space-between; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:11px; padding:10px 12px; margin-bottom:7px;}
+  .pago-item .info{font-size:13px;}
+  .pago-item .fecha{font-size:11px; color:var(--dim);}
+  .pago-item .monto{font-family:'Space Grotesk'; font-weight:600; font-size:14px; font-variant-numeric:tabular-nums;}
+  .pago-item .monto.int{color:var(--gold);}
+  .pago-item .monto.cap{color:var(--green);}
+  .pago-item .monto.neg{color:var(--red);}
+  .pago-borrar{background:none; border:0; color:var(--dim); font-size:15px; cursor:pointer; margin-left:8px; padding:4px;}
+
+  .chart-box{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:12px;}
+  .chart-box h3{font-family:'Space Grotesk'; font-size:14px; margin-bottom:12px; color:var(--soft); font-weight:500;}
+  .barras{display:flex; align-items:flex-end; gap:8px; height:130px;}
+  .barra-col{flex:1; display:flex; flex-direction:column; align-items:center; gap:5px; height:100%; justify-content:flex-end;}
+  .barra{width:100%; max-width:34px; background:linear-gradient(180deg,var(--gold),var(--gold-dim)); border-radius:6px 6px 2px 2px; min-height:3px;}
+  .barra-mes{font-size:10px; color:var(--dim);}
+  .barra-val{font-size:9px; color:var(--soft); font-family:'Space Grotesk';}
+
+  .cap-hero{background:linear-gradient(160deg,#1C2F24,#152219); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-bottom:12px; text-align:center;}
+  .cap-hero .lbl{font-size:12px; color:var(--soft);}
+  .cap-hero .big{font-family:'Space Grotesk'; font-size:36px; font-weight:700; color:var(--green); margin:4px 0 2px; font-variant-numeric:tabular-nums;}
+  .cap-hero .big.neg{color:var(--red);}
+  .cap-dos{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+
+  .pasos{background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:12.5px; color:var(--soft); line-height:1.65; margin-bottom:14px;}
+  .pasos b{color:var(--ink);}
+  .pasos code{background:var(--card2); padding:1px 5px; border-radius:5px; font-size:11px; color:var(--gold);}
+
+  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:90px; background:var(--card2); border:1px solid var(--line); color:var(--ink); font-size:13px; font-weight:500; padding:10px 18px; border-radius:99px; z-index:40; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+    <div>
+      <div class="eyebrow">Mi cartera</div>
+      <h1>Control de préstamos</h1>
+      <div class="sync" id="syncEstado"><span class="dot"></span><span id="syncTexto">Conectando…</span></div>
+    </div>
+    <button class="hbtn" onclick="abrirAjustes()" style="margin-top:6px;">⚙ Ajustes</button>
+  </div>
+  <div class="ganancia-box">
+    <div class="ganancia-label">Ganancia total (intereses cobrados)</div>
+    <div class="ganancia-valor num" id="gananciaTotal">$0</div>
+    <div class="mini-grid">
+      <div class="mini"><div class="lbl">Capital en la calle</div><div class="val" id="capitalCalle">$0</div></div>
+      <div class="mini"><div class="lbl">Interés por cobrar</div><div class="val" id="porCobrar" style="color:var(--gold)">$0</div></div>
+      <div class="mini"><div class="lbl">Disponible para prestar</div><div class="val" id="dispHeader" style="color:var(--green)">$0</div></div>
+      <div class="mini"><div class="lbl">Préstamos activos</div><div class="val" id="numActivos">0</div></div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button class="on" data-tab="activos" onclick="cambiarTab('activos')">Activos</button>
+  <button data-tab="saldados" onclick="cambiarTab('saldados')">Saldados</button>
+  <button data-tab="capital" onclick="cambiarTab('capital')">Capital</button>
+  <button data-tab="ganancias" onclick="cambiarTab('ganancias')">Ganancias</button>
+</nav>
+
+<main id="contenido"></main>
+
+<button class="fab" id="fab" onclick="abrirNuevo()">+ Nuevo préstamo</button>
+
+<!-- Modal nuevo préstamo -->
+<div class="overlay" id="ovNuevo">
+  <div class="sheet">
+    <button class="cerrar" onclick="cerrar('ovNuevo')">✕</button>
+    <h2>Nuevo préstamo</h2>
+    <div class="campo"><label>Nombre de la persona</label><input id="nNombre" placeholder="Ej: Carlos Pérez"></div>
+    <div class="fila2">
+      <div class="campo"><label>Monto prestado ($)</label><input id="nMonto" type="number" inputmode="numeric" placeholder="1000000"></div>
+      <div class="campo"><label>Interés mensual (%)</label><input id="nTasa" type="number" inputmode="decimal" placeholder="10" step="0.1"></div>
+    </div>
+    <div class="campo"><label>Fecha del préstamo</label><input id="nFecha" type="date"></div>
+    <div class="hint" id="nHint">Cada mes, en la misma fecha, se genera el interés sobre el capital que quede pendiente.</div>
+    <div class="sheet-botones">
+      <button class="btn sec" onclick="cerrar('ovNuevo')">Cancelar</button>
+      <button class="btn pri" onclick="guardarNuevo()">Guardar préstamo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal registrar pago -->
+<div class="overlay" id="ovPago">
+  <div class="sheet">
+    <button class="cerrar" onclick="cerrar('ovPago')">✕</button>
+    <h2 id="pagoTitulo">Registrar pago</h2>
+    <div class="campo"><label>Tipo de pago</label>
+      <select id="pTipo">
+        <option value="interes">Pago de interés</option>
+        <option value="capital">Abono a capital</option>
+      </select>
+    </div>
+    <div class="campo"><label>Monto ($)</label><input id="pMonto" type="number" inputmode="numeric" placeholder="100000"></div>
+    <div class="campo"><label>Fecha del pago</label><input id="pFecha" type="date"></div>
+    <div class="hint" id="pHint"></div>
+    <div class="sheet-botones">
+      <button class="btn sec" onclick="cerrar('ovPago')">Cancelar</button>
+      <button class="btn pri" onclick="guardarPago()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal movimiento de capital -->
+<div class="overlay" id="ovMov">
+  <div class="sheet">
+    <button class="cerrar" onclick="cerrar('ovMov')">✕</button>
+    <h2 id="movTitulo">Aportar dinero</h2>
+    <div class="campo"><label>Monto ($)</label><input id="mMonto" type="number" inputmode="numeric" placeholder="500000"></div>
+    <div class="campo"><label>Fecha</label><input id="mFecha" type="date"></div>
+    <div class="campo"><label>Nota (opcional)</label><input id="mNota" placeholder="Ej: ahorro de enero"></div>
+    <div class="hint" id="mHint"></div>
+    <div class="sheet-botones">
+      <button class="btn sec" onclick="cerrar('ovMov')">Cancelar</button>
+      <button class="btn pri" id="mBtn" onclick="guardarMov()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal detalle -->
+<div class="overlay" id="ovDetalle">
+  <div class="sheet">
+    <button class="cerrar" onclick="cerrar('ovDetalle')">✕</button>
+    <div id="detalleCont"></div>
+  </div>
+</div>
+
+<!-- Modal ajustes / nube / respaldo -->
+<div class="overlay" id="ovAjustes">
+  <div class="sheet">
+    <button class="cerrar" onclick="cerrar('ovAjustes')">✕</button>
+    <h2>Sincronización en la nube</h2>
+    <div class="pasos" id="pasosNube">
+      <b>Cómo crear tu base de datos gratis (una sola vez):</b><br>
+      1. Entra a <b>console.firebase.google.com</b> con tu cuenta de Google.<br>
+      2. Toca <b>“Crear un proyecto”</b>, ponle un nombre (ej: <code>micartera</code>) y acepta. Puedes desactivar Analytics.<br>
+      3. En el menú izquierdo: <b>Compilación → Realtime Database → Crear base de datos</b>. Elige la ubicación que salga y el modo <b>“de prueba”</b>.<br>
+      4. Ve a la pestaña <b>Reglas</b> y déjalas así: <code>{"rules":{".read":true,".write":true}}</code>, luego <b>Publicar</b>.<br>
+      5. Copia la <b>URL</b> que aparece arriba de la base de datos (algo como <code>https://micartera-default-rtdb.firebaseio.com</code>) y pégala abajo.<br>
+      6. Inventa una <b>clave secreta larga</b> (mínimo 15 letras y números). Esa clave es la llave de tus datos: escribe exactamente la misma en cada teléfono.
+    </div>
+    <div class="campo"><label>URL de tu base de datos</label><input id="cfgUrl" placeholder="https://micartera-default-rtdb.firebaseio.com"></div>
+    <div class="campo"><label>Clave secreta (la misma en todos tus teléfonos)</label><input id="cfgClave" placeholder="Ej: olga2026prestamosvalledupar"></div>
+    <div class="sheet-botones" style="margin-top:6px">
+      <button class="btn sec" onclick="desconectarNube()">Usar solo este teléfono</button>
+      <button class="btn pri" onclick="conectarNube()">Conectar</button>
+    </div>
+    <div class="hint" style="margin-top:8px">⚠ Quien tenga la URL y la clave puede ver tus datos. No las compartas y usa una clave difícil de adivinar.</div>
+
+    <h2 style="margin-top:24px">Respaldo manual</h2>
+    <div class="hint" style="margin-bottom:10px">Copia de seguridad de tus datos. Guárdala en tus notas de vez en cuando, o úsala para pasar datos entre teléfonos sin nube.</div>
+    <div class="campo">
+      <textarea id="respTexto" style="height:110px; font-family:monospace; font-size:11px;"></textarea>
+    </div>
+    <div class="sheet-botones" style="margin-top:6px">
+      <button class="btn sec" onclick="copiarRespaldo()">Copiar</button>
+      <button class="btn sec" onclick="restaurarRespaldo()">Restaurar lo pegado</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmación -->
+<div class="overlay" id="ovConfirm" style="z-index:30">
+  <div class="sheet" style="max-width:420px; border-radius:22px; margin-bottom:30vh; align-self:center;">
+    <h2 style="font-size:17px" id="confMsg">¿Estás segura?</h2>
+    <div class="sheet-botones">
+      <button class="btn sec" onclick="resolverConfirm(false)">Cancelar</button>
+      <button class="btn peligro" id="confBtnSi" onclick="resolverConfirm(true)">Sí, continuar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CLAVE = 'cartera-prestamos-v1';
+const CLAVE_CFG = 'cartera-config-v1';
+let datos = { prestamos: [], movimientos: [], actualizado: 0 };
+let config = { url:'', clave:'' };
+let tabActual = 'activos';
+let pagoLoanId = null;
+let movTipo = 'aporte';
+let sincronizando = false;
+
+const fmt = n => (n<0?'-$':'$') + Math.abs(Math.round(n)).toLocaleString('es-CO');
+const hoyStr = () => new Date().toISOString().slice(0,10);
+const parseF = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addMeses = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+const fmtFecha = s => parseF(s).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'numeric'});
+
+// ---------- Almacenamiento local (caché del teléfono) ----------
+function localDisponible(){
+  try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }
+  catch(e){ return false; }
+}
+function guardarLocal(){
+  try{ if(localDisponible()){ localStorage.setItem(CLAVE, JSON.stringify(datos)); localStorage.setItem(CLAVE_CFG, JSON.stringify(config)); } }catch(e){}
+}
+function cargarLocal(){
+  try{
+    if(localDisponible()){
+      const v = localStorage.getItem(CLAVE); if(v) datos = normalizar(JSON.parse(v));
+      const c = localStorage.getItem(CLAVE_CFG); if(c) config = JSON.parse(c);
+    }
+  }catch(e){}
+}
+function normalizar(d){
+  if(!d) d = {};
+  if(!Array.isArray(d.prestamos)) d.prestamos = [];
+  if(!Array.isArray(d.movimientos)) d.movimientos = [];
+  if(!d.actualizado) d.actualizado = 0;
+  d.prestamos.forEach(l=>{ if(!Array.isArray(l.pagos)) l.pagos = []; });
+  return d;
+}
+
+// ---------- Nube (Firebase Realtime Database, API REST) ----------
+const hayNube = () => !!(config.url && config.clave);
+const rutaRemota = () => config.url.replace(/\/+$/,'') + '/carteras/' + encodeURIComponent(config.clave.trim()) + '.json';
+
+function setSync(estado, texto){
+  const el = document.getElementById('syncEstado');
+  el.className = 'sync ' + estado;
+  document.getElementById('syncTexto').textContent = texto;
+}
+
+async function nubeLeer(){
+  const r = await fetch(rutaRemota(), {cache:'no-store'});
+  if(!r.ok) throw new Error('http '+r.status);
+  return await r.json(); // null si no existe todavía
+}
+async function nubeEscribir(){
+  const r = await fetch(rutaRemota(), {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(datos)});
+  if(!r.ok) throw new Error('http '+r.status);
+}
+
+async function sincronizar(esGuardado){
+  if(!hayNube()){ setSync('local','Solo en este teléfono'); return; }
+  if(sincronizando) return;
+  sincronizando = true;
+  try{
+    if(esGuardado){
+      await nubeEscribir();
+    } else {
+      const remoto = normalizar(await nubeLeer());
+      if(remoto.actualizado > (datos.actualizado||0)){
+        datos = remoto; guardarLocal(); render();
+      } else if((datos.actualizado||0) > remoto.actualizado){
+        await nubeEscribir();
+      }
+    }
+    setSync('ok','Sincronizado en la nube');
+  }catch(e){
+    setSync('error','Sin conexión · guardado en el teléfono');
+  }
+  sincronizando = false;
+}
+
+async function guardar(){
+  datos.actualizado = Date.now();
+  guardarLocal();
+  await sincronizar(true);
+}
+
+// Revisa la nube cada 12 segundos y al volver a la app
+setInterval(()=>sincronizar(false), 12000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) sincronizar(false); });
+
+// ---------- Cálculos de préstamos ----------
+function capitalPendiente(l, hasta){
+  let cap = l.monto;
+  for(const p of l.pagos){
+    if(p.tipo === 'capital' && (!hasta || parseF(p.fecha) <= hasta)) cap -= p.monto;
+  }
+  return Math.max(0, cap);
+}
+function interesGenerado(l){
+  const inicio = parseF(l.fecha);
+  const hoy = new Date(); hoy.setHours(23,59,59);
+  let total = 0, k = 0;
+  while(addMeses(inicio, k+1) <= hoy){
+    const capEnPeriodo = capitalPendiente(l, addMeses(inicio, k));
+    total += capEnPeriodo * (l.tasa/100);
+    k++;
+  }
+  return total;
+}
+function interesPagado(l){ return l.pagos.filter(p=>p.tipo==='interes').reduce((s,p)=>s+p.monto,0); }
+function interesPendiente(l){ return Math.max(0, interesGenerado(l) - interesPagado(l)); }
+function proximoPago(l){
+  const inicio = parseF(l.fecha);
+  const hoy = new Date();
+  let k = 1;
+  while(addMeses(inicio, k) <= hoy) k++;
+  return addMeses(inicio, k);
+}
+function mesesVencidos(l){
+  const gen = interesGenerado(l), pag = interesPagado(l);
+  const cap = capitalPendiente(l);
+  if(cap <= 0) return 0;
+  const cuota = cap * (l.tasa/100);
+  return cuota > 0 ? Math.floor((gen - pag) / cuota + 0.001) : 0;
+}
+
+// ---------- Cálculos de capital (caja) ----------
+function resumenCapital(){
+  const aportes = datos.movimientos.filter(m=>m.tipo==='aporte').reduce((s,m)=>s+m.monto,0);
+  const retiros = datos.movimientos.filter(m=>m.tipo==='retiro').reduce((s,m)=>s+m.monto,0);
+  const totalPrestado = datos.prestamos.reduce((s,l)=>s+l.monto,0);
+  const totalRecibido = datos.prestamos.reduce((s,l)=>s+l.pagos.reduce((a,p)=>a+p.monto,0),0);
+  const disponible = aportes - retiros + totalRecibido - totalPrestado;
+  const enCalle = datos.prestamos.filter(l=>l.estado==='activo').reduce((s,l)=>s+capitalPendiente(l),0);
+  return { aportes, retiros, disponible, enCalle, fondo: disponible + enCalle };
+}
+
+// ---------- Render ----------
+function render(){
+  const activos = datos.prestamos.filter(l=>l.estado==='activo');
+  const saldados = datos.prestamos.filter(l=>l.estado==='saldado');
+  const rc = resumenCapital();
+
+  let porCobrar=0, gananciaTotal=0;
+  for(const l of datos.prestamos){
+    gananciaTotal += interesPagado(l);
+    if(l.estado==='activo') porCobrar += interesPendiente(l);
+  }
+  document.getElementById('gananciaTotal').textContent = fmt(gananciaTotal);
+  document.getElementById('capitalCalle').textContent = fmt(rc.enCalle);
+  document.getElementById('porCobrar').textContent = fmt(porCobrar);
+  document.getElementById('numActivos').textContent = activos.length;
+  const dh = document.getElementById('dispHeader');
+  dh.textContent = fmt(rc.disponible);
+  dh.style.color = rc.disponible >= 0 ? 'var(--green)' : 'var(--red)';
+
+  document.getElementById('fab').style.display = (tabActual==='activos'||tabActual==='saldados') ? 'block' : 'none';
+
+  const cont = document.getElementById('contenido');
+  if(tabActual === 'ganancias'){ cont.innerHTML = renderGanancias(); return; }
+  if(tabActual === 'capital'){ cont.innerHTML = renderCapital(rc); return; }
+
+  const lista = tabActual === 'activos' ? activos : saldados;
+  if(lista.length === 0){
+    cont.innerHTML = tabActual === 'activos'
+      ? `<div class="vacio"><strong>Todavía no tienes préstamos activos.</strong><br>Toca “+ Nuevo préstamo” para registrar el primero.<br><br>Consejo: primero registra tu capital inicial en la pestaña <strong>Capital</strong>.</div>`
+      : `<div class="vacio">Aquí aparecerán los préstamos que ya te pagaron por completo.</div>`;
+    return;
+  }
+  cont.innerHTML = lista
+    .sort((a,b)=> interesPendiente(b) - interesPendiente(a))
+    .map(l => tarjeta(l)).join('');
+}
+
+function tarjeta(l){
+  const cap = capitalPendiente(l);
+  const intPend = interesPendiente(l);
+  const venc = mesesVencidos(l);
+  const prox = proximoPago(l);
+  let badge;
+  if(l.estado === 'saldado') badge = `<span class="badge saldado">Saldado ✓</span>`;
+  else if(venc >= 1) badge = `<span class="badge vencido">Debe ${venc} mes${venc>1?'es':''} de interés</span>`;
+  else badge = `<span class="badge aldia">Al día</span>`;
+
+  const cuota = cap * (l.tasa/100);
+
+  return `<div class="loan">
+    <div class="loan-top">
+      <div><div class="loan-nombre">${esc(l.nombre)}</div>
+      <div class="loan-desde">Prestado el ${fmtFecha(l.fecha)} · ${l.tasa}% mensual</div></div>
+      ${badge}
+    </div>
+    <div class="loan-grid">
+      <div><div class="lbl">Capital pendiente</div><div class="val">${fmt(cap)}</div></div>
+      <div><div class="lbl">Interés pendiente</div><div class="val ${intPend>0?'rojo':'verde'}">${fmt(intPend)}</div></div>
+      ${l.estado==='activo' ? `
+      <div><div class="lbl">Cuota mensual</div><div class="val dorado">${fmt(cuota)}</div></div>
+      <div><div class="lbl">Próximo pago</div><div class="val">${prox.toLocaleDateString('es-CO',{day:'numeric',month:'short'})}</div></div>
+      ` : `
+      <div><div class="lbl">Interés que te dejó</div><div class="val dorado">${fmt(interesPagado(l))}</div></div>
+      <div><div class="lbl">Monto original</div><div class="val">${fmt(l.monto)}</div></div>
+      `}
+    </div>
+    <div class="loan-acciones">
+      ${l.estado==='activo' ? `<button class="btn pri" onclick="abrirPago('${l.id}')">Registrar pago</button>` : ''}
+      <button class="btn sec" onclick="abrirDetalle('${l.id}')">Ver detalle</button>
+    </div>
+  </div>`;
+}
+
+function renderCapital(rc){
+  const movs = datos.movimientos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const movsHtml = movs.length === 0
+    ? `<div class="vacio" style="padding:24px">Registra tu capital inicial con “+ Aportar dinero”.<br>Los pagos que recibes de los préstamos vuelven solos al disponible.</div>`
+    : movs.map(m=>`
+      <div class="pago-item">
+        <div class="info">${m.tipo==='aporte'?'Aporte de capital':'Retiro'}${m.nota?` · ${esc(m.nota)}`:''}<div class="fecha">${fmtFecha(m.fecha)}</div></div>
+        <div style="display:flex;align-items:center">
+          <span class="monto ${m.tipo==='aporte'?'cap':'neg'}">${m.tipo==='aporte'?'+':'−'}${fmt(m.monto)}</span>
+          <button class="pago-borrar" onclick="borrarMov('${m.id}')">🗑</button>
+        </div>
+      </div>`).join('');
+
+  return `
+  <div class="cap-hero">
+    <div class="lbl">Disponible para prestar</div>
+    <div class="big num ${rc.disponible<0?'neg':''}">${fmt(rc.disponible)}</div>
+    ${rc.disponible<0?`<div class="hint">Va en negativo porque hay más plata prestada que capital registrado. Registra tus aportes para cuadrar.</div>`:''}
+  </div>
+  <div class="cap-dos">
+    <div class="mini" style="background:var(--card)"><div class="lbl">Prestado (en la calle)</div><div class="val" style="font-size:18px">${fmt(rc.enCalle)}</div></div>
+    <div class="mini" style="background:var(--card)"><div class="lbl">Fondo total (disponible + prestado)</div><div class="val dorado" style="font-size:18px">${fmt(rc.fondo)}</div></div>
+  </div>
+  <div class="loan-acciones" style="margin:0 0 16px">
+    <button class="btn pri" onclick="abrirMov('aporte')">+ Aportar dinero</button>
+    <button class="btn sec" onclick="abrirMov('retiro')">− Retirar dinero</button>
+  </div>
+  <div class="hist-titulo">Movimientos de capital</div>
+  ${movsHtml}`;
+}
+
+function renderGanancias(){
+  const ahora = new Date();
+  const meses = [];
+  for(let i=7;i>=0;i--){
+    const d = new Date(ahora.getFullYear(), ahora.getMonth()-i, 1);
+    meses.push({y:d.getFullYear(), m:d.getMonth(), lbl:d.toLocaleDateString('es-CO',{month:'short'}), total:0});
+  }
+  for(const l of datos.prestamos) for(const p of l.pagos){
+    if(p.tipo!=='interes') continue;
+    const f = parseF(p.fecha);
+    const slot = meses.find(x=>x.y===f.getFullYear() && x.m===f.getMonth());
+    if(slot) slot.total += p.monto;
+  }
+  const max = Math.max(...meses.map(x=>x.total), 1);
+  const barras = meses.map(x=>`
+    <div class="barra-col">
+      <div class="barra-val">${x.total>0?fmtCorto(x.total):''}</div>
+      <div class="barra" style="height:${Math.max(3, x.total/max*95)}%"></div>
+      <div class="barra-mes">${x.lbl}</div>
+    </div>`).join('');
+
+  const totalGan = datos.prestamos.reduce((s,l)=>s+interesPagado(l),0);
+  const capRecup = datos.prestamos.reduce((s,l)=>s+l.pagos.filter(p=>p.tipo==='capital').reduce((a,p)=>a+p.monto,0),0);
+  const porCobrarG = datos.prestamos.filter(l=>l.estado==='activo').reduce((s,l)=>s+interesPendiente(l),0);
+  const rc = resumenCapital();
+
+  return `
+  <div class="chart-box">
+    <h3>Intereses cobrados por mes</h3>
+    <div class="barras">${barras}</div>
+  </div>
+  <div class="chart-box">
+    <h3>Resumen de tu plata</h3>
+    <div class="det-fila"><span class="l">Ganancia total (intereses)</span><span class="v" style="color:var(--gold)">${fmt(totalGan)}</span></div>
+    <div class="det-fila"><span class="l">Capital recuperado</span><span class="v" style="color:var(--green)">${fmt(capRecup)}</span></div>
+    <div class="det-fila"><span class="l">Interés pendiente por cobrar</span><span class="v">${fmt(porCobrarG)}</span></div>
+    <div class="det-fila"><span class="l">Fondo total actual</span><span class="v">${fmt(rc.fondo)}</span></div>
+    <div class="det-fila total"><span class="l">Si te pagaran hoy, tu fondo sería</span><span class="v" style="color:var(--gold)">${fmt(rc.fondo + porCobrarG)}</span></div>
+  </div>`;
+}
+function fmtCorto(n){
+  if(n >= 1000000) return (n/1000000).toFixed(1).replace('.0','') + 'M';
+  if(n >= 1000) return Math.round(n/1000) + 'k';
+  return n;
+}
+
+// ---------- Detalle ----------
+function abrirDetalle(id){
+  const l = datos.prestamos.find(x=>x.id===id); if(!l) return;
+  const cap = capitalPendiente(l), gen = interesGenerado(l), pag = interesPagado(l), pend = interesPendiente(l);
+  const pagosHtml = l.pagos.length === 0
+    ? `<div class="vacio" style="padding:20px">Sin pagos registrados todavía.</div>`
+    : l.pagos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(p=>`
+      <div class="pago-item">
+        <div class="info">${p.tipo==='interes'?'Interés':'Abono a capital'}<div class="fecha">${fmtFecha(p.fecha)}</div></div>
+        <div style="display:flex;align-items:center">
+          <span class="monto ${p.tipo==='interes'?'int':'cap'}">+${fmt(p.monto)}</span>
+          <button class="pago-borrar" onclick="borrarPago('${l.id}','${p.id}')">🗑</button>
+        </div>
+      </div>`).join('');
+
+  document.getElementById('detalleCont').innerHTML = `
+    <h2>${esc(l.nombre)}</h2>
+    <div class="loan-desde" style="margin:-8px 0 12px">Prestado el ${fmtFecha(l.fecha)} · ${l.tasa}% mensual ${l.estado==='saldado'?'· <b style="color:var(--gold)">SALDADO</b>':''}</div>
+    <div class="det-resumen">
+      <div class="det-fila"><span class="l">Monto original</span><span class="v">${fmt(l.monto)}</span></div>
+      <div class="det-fila"><span class="l">Capital pendiente</span><span class="v">${fmt(cap)}</span></div>
+      <div class="det-fila"><span class="l">Interés generado a la fecha</span><span class="v">${fmt(gen)}</span></div>
+      <div class="det-fila"><span class="l">Interés ya pagado</span><span class="v" style="color:var(--green)">${fmt(pag)}</span></div>
+      <div class="det-fila total"><span class="l">Deuda total hoy</span><span class="v" style="color:${cap+pend>0?'var(--red)':'var(--green)'}">${fmt(cap+pend)}</span></div>
+    </div>
+    ${l.estado==='activo' ? `
+    <div class="loan-acciones" style="margin-top:0">
+      <button class="btn pri" onclick="cerrar('ovDetalle');abrirPago('${l.id}')">Registrar pago</button>
+      <button class="btn sec" onclick="saldar('${l.id}')">Marcar saldado ✓</button>
+    </div>` : `
+    <div class="loan-acciones" style="margin-top:0">
+      <button class="btn sec" onclick="reactivar('${l.id}')">Reactivar préstamo</button>
+    </div>`}
+    <div class="loan-acciones" style="margin-top:8px">
+      <button class="btn peligro" onclick="eliminar('${l.id}')">Eliminar préstamo</button>
+    </div>
+    <div class="hist-titulo">Historial de pagos</div>
+    ${pagosHtml}`;
+  document.getElementById('ovDetalle').classList.add('open');
+}
+
+// ---------- Acciones: préstamos ----------
+function abrirNuevo(){
+  const rc = resumenCapital();
+  document.getElementById('nNombre').value='';
+  document.getElementById('nMonto').value='';
+  document.getElementById('nTasa').value='';
+  document.getElementById('nFecha').value=hoyStr();
+  document.getElementById('nHint').textContent = `Tienes ${fmt(rc.disponible)} disponibles para prestar. Cada mes, en la misma fecha, se genera el interés sobre el capital pendiente.`;
+  document.getElementById('ovNuevo').classList.add('open');
+}
+async function guardarNuevo(){
+  const nombre = document.getElementById('nNombre').value.trim();
+  const monto = parseFloat(document.getElementById('nMonto').value);
+  const tasa = parseFloat(document.getElementById('nTasa').value);
+  const fecha = document.getElementById('nFecha').value;
+  if(!nombre || !monto || monto<=0 || !tasa || tasa<=0 || !fecha){ toast('Completa todos los campos'); return; }
+  datos.prestamos.push({ id:'l'+Date.now(), nombre, monto, tasa, fecha, estado:'activo', pagos:[] });
+  await guardar(); cerrar('ovNuevo'); render(); toast('Préstamo registrado ✓');
+}
+
+function abrirPago(id){
+  const l = datos.prestamos.find(x=>x.id===id); if(!l) return;
+  pagoLoanId = id;
+  document.getElementById('pagoTitulo').textContent = 'Pago de ' + l.nombre;
+  document.getElementById('pMonto').value='';
+  document.getElementById('pFecha').value=hoyStr();
+  document.getElementById('pTipo').value='interes';
+  const cuota = capitalPendiente(l)*(l.tasa/100);
+  document.getElementById('pHint').textContent = `Cuota mensual de interés: ${fmt(cuota)} · Interés pendiente: ${fmt(interesPendiente(l))} · Capital pendiente: ${fmt(capitalPendiente(l))}`;
+  document.getElementById('ovPago').classList.add('open');
+}
+async function guardarPago(){
+  const l = datos.prestamos.find(x=>x.id===pagoLoanId); if(!l) return;
+  const monto = parseFloat(document.getElementById('pMonto').value);
+  const tipo = document.getElementById('pTipo').value;
+  const fecha = document.getElementById('pFecha').value;
+  if(!monto || monto<=0 || !fecha){ toast('Ingresa el monto y la fecha'); return; }
+  l.pagos.push({ id:'p'+Date.now(), tipo, monto, fecha });
+  if(capitalPendiente(l) <= 0 && interesPendiente(l) <= 0){
+    l.estado = 'saldado';
+    toast('¡Deuda pagada por completo! Movido a Saldados 🎉');
+  } else {
+    toast('Pago registrado ✓');
+  }
+  await guardar(); cerrar('ovPago'); render();
+}
+function borrarPago(loanId, pagoId){
+  const l = datos.prestamos.find(x=>x.id===loanId); if(!l) return;
+  confirmar('¿Borrar este pago del historial?', async ()=>{
+    l.pagos = l.pagos.filter(p=>p.id!==pagoId);
+    await guardar(); render(); abrirDetalle(loanId); toast('Pago borrado');
+  }, 'Sí, borrar');
+}
+function saldar(id){
+  const l = datos.prestamos.find(x=>x.id===id); if(!l) return;
+  const deuda = capitalPendiente(l) + interesPendiente(l);
+  const ejecutar = async ()=>{
+    l.estado='saldado';
+    await guardar(); cerrar('ovDetalle'); render(); toast('Préstamo saldado ✓');
+  };
+  if(deuda > 0){
+    confirmar(`Todavía queda una deuda de ${fmt(deuda)}. ¿Marcar como saldado de todas formas (perdonar el resto)?`, ejecutar, 'Sí, saldar');
+  } else { ejecutar(); }
+}
+async function reactivar(id){
+  const l = datos.prestamos.find(x=>x.id===id); if(!l) return;
+  l.estado='activo';
+  await guardar(); cerrar('ovDetalle'); render(); toast('Préstamo reactivado');
+}
+function eliminar(id){
+  confirmar('¿Eliminar este préstamo y todo su historial? Esta acción no se puede deshacer.', async ()=>{
+    datos.prestamos = datos.prestamos.filter(x=>x.id!==id);
+    await guardar(); cerrar('ovDetalle'); render(); toast('Préstamo eliminado');
+  }, 'Sí, eliminar');
+}
+
+// ---------- Acciones: capital ----------
+function abrirMov(tipo){
+  movTipo = tipo;
+  const rc = resumenCapital();
+  document.getElementById('movTitulo').textContent = tipo==='aporte' ? 'Aportar dinero al fondo' : 'Retirar dinero del fondo';
+  document.getElementById('mBtn').textContent = tipo==='aporte' ? 'Registrar aporte' : 'Registrar retiro';
+  document.getElementById('mMonto').value='';
+  document.getElementById('mNota').value='';
+  document.getElementById('mFecha').value=hoyStr();
+  document.getElementById('mHint').textContent = tipo==='retiro' ? `Disponible actual: ${fmt(rc.disponible)}` : 'Es la plata de tu bolsillo que entra al negocio de préstamos.';
+  document.getElementById('ovMov').classList.add('open');
+}
+async function guardarMov(){
+  const monto = parseFloat(document.getElementById('mMonto').value);
+  const fecha = document.getElementById('mFecha').value;
+  const nota = document.getElementById('mNota').value.trim();
+  if(!monto || monto<=0 || !fecha){ toast('Ingresa el monto y la fecha'); return; }
+  datos.movimientos.push({ id:'m'+Date.now(), tipo:movTipo, monto, fecha, nota });
+  await guardar(); cerrar('ovMov'); render(); toast(movTipo==='aporte'?'Aporte registrado ✓':'Retiro registrado ✓');
+}
+function borrarMov(id){
+  confirmar('¿Borrar este movimiento de capital?', async ()=>{
+    datos.movimientos = datos.movimientos.filter(m=>m.id!==id);
+    await guardar(); render(); toast('Movimiento borrado');
+  }, 'Sí, borrar');
+}
+
+// ---------- Ajustes / nube ----------
+function abrirAjustes(){
+  document.getElementById('cfgUrl').value = config.url || '';
+  document.getElementById('cfgClave').value = config.clave || '';
+  document.getElementById('respTexto').value = JSON.stringify(datos);
+  document.getElementById('ovAjustes').classList.add('open');
+}
+async function conectarNube(){
+  let url = document.getElementById('cfgUrl').value.trim();
+  const clave = document.getElementById('cfgClave').value.trim();
+  if(!url.startsWith('http')) url = 'https://' + url;
+  if(!/firebaseio\.com|firebasedatabase\.app/.test(url)){ toast('La URL no parece de Firebase. Revisa el paso 5.'); return; }
+  if(clave.length < 10){ toast('Usa una clave más larga (mínimo 10 caracteres)'); return; }
+  const anterior = config;
+  config = { url, clave };
+  setSync('','Conectando…');
+  try{
+    const remotoRaw = await nubeLeer();
+    const remoto = remotoRaw ? normalizar(remotoRaw) : null;
+    const hayRemoto = remoto && (remoto.prestamos.length || remoto.movimientos.length);
+    const hayLocal = datos.prestamos.length || datos.movimientos.length;
+    const terminar = (msg)=>{
+      guardarLocal();
+      setSync('ok','Sincronizado en la nube');
+      cerrar('ovAjustes'); render(); toast(msg);
+    };
+    if(hayRemoto && !hayLocal){
+      // Teléfono vacío: traer todo lo de la nube
+      datos = remoto; terminar(`¡Conectado! Se cargaron ${remoto.prestamos.length} préstamos ✓`);
+    } else if(hayRemoto && hayLocal){
+      // Nunca reemplazar la nube sin preguntar
+      config = anterior;
+      confirmar(`La nube ya tiene ${remoto.prestamos.length} préstamos guardados. Se van a cargar en este teléfono y se descartará lo que tienes aquí. ¿Continuar?`, ()=>{
+        config = { url, clave };
+        datos = remoto; terminar('¡Conectado! Datos cargados desde la nube ✓');
+      }, 'Sí, traer de la nube');
+      setSync(hayNube()?'ok':'local', hayNube()?'Sincronizado en la nube':'Solo en este teléfono');
+    } else {
+      // La nube está vacía para esta clave: subir lo de este teléfono
+      datos.actualizado = Date.now();
+      await nubeEscribir();
+      terminar('¡Conectado! Tus datos ya están en la nube ✓');
+    }
+  }catch(e){
+    config = anterior;
+    setSync('error','No se pudo conectar');
+    toast('No hay conexión con la base. Abre la app en Chrome, no desde WhatsApp.');
+  }
+}
+function desconectarNube(){
+  confirmar('La app dejará de sincronizar y trabajará solo con los datos de este teléfono. ¿Continuar?', ()=>{
+    config = {url:'', clave:''};
+    guardarLocal(); setSync('local','Solo en este teléfono');
+    cerrar('ovAjustes'); toast('Nube desconectada');
+  }, 'Sí, desconectar');
+}
+
+// ---------- Respaldo manual ----------
+async function copiarRespaldo(){
+  const txt = document.getElementById('respTexto').value;
+  try{ await navigator.clipboard.writeText(txt); toast('Respaldo copiado ✓'); }
+  catch(e){
+    const ta = document.getElementById('respTexto');
+    ta.focus(); ta.select();
+    try{ document.execCommand('copy'); toast('Respaldo copiado ✓'); }
+    catch(e2){ toast('Mantén presionado el texto para copiarlo'); }
+  }
+}
+function restaurarRespaldo(){
+  const txt = document.getElementById('respTexto').value.trim();
+  try{
+    const d = normalizar(JSON.parse(txt));
+    confirmar('Esto reemplazará los datos actuales con el respaldo pegado. ¿Continuar?', async ()=>{
+      datos = d;
+      await guardar(); cerrar('ovAjustes'); render(); toast('Datos restaurados ✓');
+    }, 'Sí, restaurar');
+  }catch(e){ toast('El texto pegado no es un respaldo válido'); }
+}
+
+// ---------- Confirmación propia ----------
+let confirmCallback = null;
+function confirmar(msg, cb, btnTexto){
+  document.getElementById('confMsg').textContent = msg;
+  document.getElementById('confBtnSi').textContent = btnTexto || 'Sí, continuar';
+  confirmCallback = cb;
+  document.getElementById('ovConfirm').classList.add('open');
+}
+function resolverConfirm(ok){
+  document.getElementById('ovConfirm').classList.remove('open');
+  const cb = confirmCallback; confirmCallback = null;
+  if(ok && cb) cb();
+}
+
+// ---------- Utilidades ----------
+function cambiarTab(t){
+  tabActual = t;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  render();
+}
+function cerrar(id){ document.getElementById(id).classList.remove('open'); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+document.querySelectorAll('.overlay').forEach(ov=>{
+  ov.addEventListener('click', e=>{
+    if(e.target!==ov) return;
+    if(ov.id==='ovConfirm'){ resolverConfirm(false); return; }
+    ov.classList.remove('open');
+  });
+});
+
+// ---------- Inicio ----------
+cargarLocal();
+render();
+if(hayNube()){ sincronizar(false); }
+else { setSync('local','Solo en este teléfono · toca ⚙ para conectar la nube'); }
+</script>
+</body>
+</html>
